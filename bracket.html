@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Tournament Bracket | ARENA</title>
+    <link rel="stylesheet" href="bracket.css">
+    <script src="bracket.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="index.html">
+            <span class="brand-mark">A</span>
+            <span>ARENA</span>
+        </a>
+
+        <a class="back-link" href="index.html">← Dashboard</a>
+    </header>
+
+    <main class="page">
+        <section class="page-heading">
+            <p class="eyebrow">KNOCKOUT TOURNAMENT</p>
+            <h1 id="tournamentName">Tournament Bracket</h1>
+            <p id="tournamentInfo" class="muted">
+                Loading tournament...
+            </p>
+        </section>
+
+        <div id="pageMessage" class="message" role="status"></div>
+
+        <section id="championBanner" class="champion-banner" hidden>
+            <span class="trophy">🏆</span>
+            <div>
+                <p class="eyebrow">TOURNAMENT CHAMPION</p>
+                <h2 id="championName"></h2>
+            </div>
+        </section>
+
+        <section class="bracket-section">
+            <div class="bracket-heading">
+                <div>
+                    <p class="eyebrow">THE ROAD TO THE FINAL</p>
+                    <h2>Competition bracket</h2>
+                </div>
+                <span id="progressLabel" class="progress-label"></span>
+            </div>
+
+            <div id="bracket" class="bracket">
+                <p class="muted">Loading bracket...</p>
+            </div>
+        </section>
+
+        <footer class="page-footer">
+            <a href="index.html">← Back to tournament overview</a>
+            <p>ARENA · <span id="footerYear"></span></p>
+        </footer>
+    </main>
+</body>
+</html>

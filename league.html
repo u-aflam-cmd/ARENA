@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080f1f">
+    <meta name="description" content="ARENA League System — Manage fixtures, results, and standings.">
+    <title>ARENA | League System</title>
+    <link rel="stylesheet" href="league.css">
+    <script src="league.js" defer></script>
+</head>
+<body>
+    <main class="league-page">
+        <header class="league-topbar">
+            <a class="brand" href="index.html">
+                <span class="brand-icon">A</span>
+                <span>ARENA<span class="brand-dot">.</span></span>
+            </a>
+
+            <a id="backToTournament"
+               class="button button-secondary"
+               href="index.html#tournaments">
+                ← Back to Tournament
+            </a>
+        </header>
+
+        <section class="league-hero">
+            <p class="eyebrow">ARENA COMPETITION CENTER</p>
+            <h1 id="leagueTitle">League System</h1>
+            <p id="leagueDescription" class="section-description">
+                Fixtures, match results, and league standings.
+            </p>
+
+            <div class="league-stats">
+                <article class="stat-card">
+                    <span>Total teams</span>
+                    <strong id="leagueTeamCount">0</strong>
+                </article>
+                <article class="stat-card">
+                    <span>Matches played</span>
+                    <strong id="leagueMatchesPlayed">0</strong>
+                </article>
+                <article class="stat-card">
+                    <span>Matches remaining</span>
+                    <strong id="leagueMatchesRemaining">0</strong>
+                </article>
+            </div>
+        </section>
+
+        <section class="league-section">
+            <div class="league-section-heading">
+                <div>
+                    <p class="eyebrow">LEAGUE TABLE</p>
+                    <h2>Standings</h2>
+                </div>
+                <span class="league-points-note">
+                    Win: 3 pts · Draw: 1 pt · Lose: 0 pts
+                </span>
+            </div>
+
+            <div class="league-table-wrap">
+                <table class="league-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Team</th>
+                            <th>P</th>
+                            <th>W</th>
+                            <th>D</th>
+                            <th>L</th>
+                            <th>GF</th>
+                            <th>GA</th>
+                            <th>GD</th>
+                            <th>Pts</th>
+                        </tr>
+                    </thead>
+                    <tbody id="standingsBody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="league-section">
+            <div class="league-section-heading">
+                <div>
+                    <p class="eyebrow">MATCH CENTER</p>
+                    <h2>Fixtures and results</h2>
+                </div>
+            </div>
+
+            <div id="fixturesContainer" class="fixtures-container"></div>
+        </section>
+
+        <section id="leagueChampion" class="league-champion" hidden>
+            <p class="eyebrow">CHAMPIONS</p>
+            <h2>🏆 <span id="championName"></span></h2>
+            <p>The league is complete. Congratulations!</p>
+        </section>
+
+        <p id="leagueMessage" class="league-message"
+           role="status" aria-live="polite"></p>
+
+        <footer class="footer">
+            <span>ARENA<span class="brand-dot">.</span></span>
+            <span>Built for competition.</span>
+            <span id="leagueYear"></span>
+        </footer>
+    </main>
+</body>
+</html>
