@@ -39,8 +39,11 @@ function readTournaments() {
 }
 
 let tournaments = readTournaments();
-
 const tournament = tournaments.find(item => item.id === tournamentId);
+
+function isChess() {
+    return tournament && tournament.sport === "Chess";
+}
 
 function saveData() {
     try {
@@ -63,6 +66,8 @@ function teamName(id) {
 }
 
 function getStandings() {
+    const chess = isChess();
+
     const table = tournament.teams.map(team => ({
         id: team.id,
         name: team.name,
@@ -80,10 +85,8 @@ function getStandings() {
 
     tournament.league.matches.forEach(match => {
         if (
-            !Number.isSafeInteger(match.scoreA) ||
-            !Number.isSafeInteger(match.scoreB) ||
-            match.scoreA < 0 ||
-            match.scoreB < 0
+            !Number.isFinite(match.scoreA) ||
+            !Number.isFinite(match.scoreB)
         ) {
             return;
         }
@@ -104,17 +107,18 @@ function getStandings() {
 
         if (match.scoreA > match.scoreB) {
             a.wins++;
-            a.points += 3;
             b.losses++;
+            a.points += chess ? 1 : 3;
         } else if (match.scoreB > match.scoreA) {
             b.wins++;
-            b.points += 3;
             a.losses++;
+            b.points += chess ? 1 : 3;
         } else {
             a.draws++;
             b.draws++;
-            a.points++;
-            b.points++;
+
+            a.points += chess ? 0.5 : 1;
+            b.points += chess ? 0.5 : 1;
         }
     });
 
@@ -134,6 +138,7 @@ function getStandings() {
 
 function renderStandings() {
     const standings = getStandings();
+    const chess = isChess();
 
     standingsBody.innerHTML = standings.map((team, index) => `
         <tr>
@@ -143,8 +148,8 @@ function renderStandings() {
             <td>${team.wins}</td>
             <td>${team.draws}</td>
             <td>${team.losses}</td>
-            <td>${team.goalsFor}</td>
-            <td>${team.goalsAgainst}</td>
+            <td>${chess ? team.goalsFor : team.goalsFor}</td>
+            <td>${chess ? team.goalsAgainst : team.goalsAgainst}</td>
             <td>${team.goalDifference > 0 ? "+" : ""}${team.goalDifference}</td>
             <td><strong>${team.points}</strong></td>
         </tr>
@@ -155,6 +160,8 @@ function renderStandings() {
 
 function renderFixtures() {
     const league = tournament.league;
+    const chess = isChess();
+
     const rounds = [...new Set(league.matches.map(match => match.round))]
         .sort((a, b) => a - b);
 
@@ -180,8 +187,8 @@ function renderFixtures() {
                 <div class="fixture-list">
                     ${matches.map((match, index) => {
                         const hasResult =
-                            Number.isSafeInteger(match.scoreA) &&
-                            Number.isSafeInteger(match.scoreB);
+                            Number.isFinite(match.scoreA) &&
+                            Number.isFinite(match.scoreB);
 
                         return `
                             <article class="fixture-card">
@@ -199,8 +206,10 @@ function renderFixtures() {
                                         <span>${escapeHTML(teamName(match.teamAId))}</span>
                                         <input
                                             name="scoreA"
-                                            aria-label="${escapeHTML(teamName(match.teamAId))} score"
-                                            type="number" min="0" step="1"
+                                            aria-label="${escapeHTML(teamName(match.teamAId))} ${chess ? "points" : "score"}"
+                                            type="number"
+                                            min="0"
+                                            step="${chess ? "0.5" : "1"}"
                                             value="${hasResult ? match.scoreA : ""}"
                                             required>
                                     </div>
@@ -209,14 +218,16 @@ function renderFixtures() {
                                         <span>${escapeHTML(teamName(match.teamBId))}</span>
                                         <input
                                             name="scoreB"
-                                            aria-label="${escapeHTML(teamName(match.teamBId))} score"
-                                            type="number" min="0" step="1"
+                                            aria-label="${escapeHTML(teamName(match.teamBId))} ${chess ? "points" : "score"}"
+                                            type="number"
+                                            min="0"
+                                            step="${chess ? "0.5" : "1"}"
                                             value="${hasResult ? match.scoreB : ""}"
                                             required>
                                     </div>
 
                                     <button class="button button-primary" type="submit">
-                                        Save result
+                                        Save ${chess ? "result" : "score"}
                                     </button>
                                 </form>
                             </article>
@@ -237,11 +248,14 @@ function renderFixtures() {
 }
 
 function updateLeagueStatus() {
+    const chess = isChess();
+
     const allComplete = tournament.league.matches.every(match =>
-        Number.isSafeInteger(match.scoreA) &&
-        Number.isSafeInteger(match.scoreB) &&
+        Number.isFinite(match.scoreA) &&
+        Number.isFinite(match.scoreB) &&
         match.scoreA >= 0 &&
-        match.scoreB >= 0
+        match.scoreB >= 0 &&
+        (!chess || Math.abs(match.scoreA + match.scoreB - 1) < 0.00001)
     );
 
     tournament.status = allComplete ? "completed" : "active";
@@ -257,7 +271,10 @@ function updateLeagueStatus() {
 }
 
 function renderPage() {
+    const chess = isChess();
+
     titleElement.textContent = tournament.name;
+
     descriptionElement.textContent =
         `${tournament.sport} · League competition`;
 
@@ -270,11 +287,11 @@ function renderPage() {
     teamCountElement.textContent = tournament.teams.length;
 
     const matches = tournament.league.matches;
+
     const played = matches.filter(match =>
-        Number.isSafeInteger(match.scoreA) &&
-        Number.isSafeInteger(match.scoreB) &&
-        match.scoreA >= 0 &&
-        match.scoreB >= 0
+        Number.isFinite(match.scoreA) &&
+        Number.isFinite(match.scoreB) &&
+        (!chess || Math.abs(match.scoreA + match.scoreB - 1) < 0.00001)
     ).length;
 
     playedElement.textContent = played;
@@ -304,20 +321,42 @@ fixturesContainer.addEventListener("submit", event => {
     const rawB = form.elements.scoreB.value.trim();
 
     if (rawA === "" || rawB === "") {
-        showMessage("Enter both scores.");
+        showMessage("Enter both results.");
         return;
     }
 
     const scoreA = Number(rawA);
     const scoreB = Number(rawB);
+    const chess = isChess();
 
     if (
-        !Number.isSafeInteger(scoreA) ||
-        !Number.isSafeInteger(scoreB) ||
+        !Number.isFinite(scoreA) ||
+        !Number.isFinite(scoreB) ||
         scoreA < 0 ||
-        scoreB < 0
+        scoreB < 0 ||
+        (!chess && (
+            !Number.isSafeInteger(scoreA) ||
+            !Number.isSafeInteger(scoreB)
+        )) ||
+        (chess && (
+            !Number.isInteger(scoreA * 2) ||
+            !Number.isInteger(scoreB * 2) ||
+            scoreA > 1 ||
+            scoreB > 1
+        ))
     ) {
-        showMessage("Scores must be non-negative whole numbers.");
+        showMessage(
+            chess
+                ? "Chess results must be 0, 0.5, or 1."
+                : "Scores must be non-negative whole numbers."
+        );
+        return;
+    }
+
+    if (chess && Math.abs(scoreA + scoreB - 1) > 0.00001) {
+        showMessage(
+            "Chess results must total 1 point: 1–0, 0–1, or 0.5–0.5."
+        );
         return;
     }
 
@@ -329,10 +368,11 @@ fixturesContainer.addEventListener("submit", event => {
     match.scoreB = scoreB;
 
     const allComplete = tournament.league.matches.every(item =>
-        Number.isSafeInteger(item.scoreA) &&
-        Number.isSafeInteger(item.scoreB) &&
+        Number.isFinite(item.scoreA) &&
+        Number.isFinite(item.scoreB) &&
         item.scoreA >= 0 &&
-        item.scoreB >= 0
+        item.scoreB >= 0 &&
+        (!chess || Math.abs(item.scoreA + item.scoreB - 1) < 0.00001)
     );
 
     tournament.status = allComplete ? "completed" : "active";
@@ -345,7 +385,12 @@ fixturesContainer.addEventListener("submit", event => {
     }
 
     renderPage();
-    showMessage("Result saved. League standings updated!");
+
+    showMessage(
+        chess
+            ? "Chess result saved. Standings updated!"
+            : "Result saved. League standings updated!"
+    );
 });
 
 if (
