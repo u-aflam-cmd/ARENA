@@ -1,4 +1,4 @@
-"use strict";
+ "use strict";
 
 const storage_key = "arenaTournaments";
 
@@ -8,11 +8,9 @@ const elements = {
     active: document.getElementById("activeTournaments"),
     teams: document.getElementById("totalTeams"),
     completed: document.getElementById("completedTournaments"),
-
     search: document.getElementById("searchInput"),
     formatFilter: document.getElementById("formatFilter"),
     statusFilter: document.getElementById("statusFilter"),
-
     createDialog: document.getElementById("createDialog"),
     createForm: document.getElementById("createForm"),
     name: document.getElementById("tournamentName"),
@@ -21,11 +19,9 @@ const elements = {
     teamCount: document.getElementById("teamCount"),
     date: document.getElementById("tournamentDate"),
     formError: document.getElementById("formError"),
-
     detailsDialog: document.getElementById("detailsDialog"),
     detailsName: document.getElementById("detailsName"),
     detailsContent: document.getElementById("detailsContent"),
-
     toast: document.getElementById("toast")
 };
 
@@ -33,54 +29,29 @@ let tournaments = loadTournaments();
 let selectedTournamentId = null;
 let toastTimeout = null;
 
-// ==================================================
-// STORAGE AND DATA MIGRATION
-// ==================================================
+// STORAGE
 
 function loadTournaments() {
     try {
         const saved = localStorage.getItem(storage_key);
-
         if (!saved) return [];
-
         const parsed = JSON.parse(saved);
-
         if (!Array.isArray(parsed)) return [];
 
-        return parsed
-            .filter(item =>
-                item &&
-                typeof item.id === "string" &&
-                typeof item.name === "string" &&
-                ["league", "knockout"].includes(item.format) &&
-                ["upcoming", "active", "completed"].includes(item.status) &&
-                Number.isInteger(item.teamCount) &&
-                item.teamCount >= 2 &&
-                item.teamCount <= 64
-            )
-            .map(item => {
-                const existingTeams = Array.isArray(item.teams)
-                    ? item.teams
-                    : [];
-
-                const teams = existingTeams
-                    .filter(team =>
-                        team &&
-                        typeof team.id === "string" &&
-                        typeof team.name === "string"
-                    )
-                    .map(team => ({
-                        id: team.id,
-                        name: team.name.trim()
-                    }))
-                    .filter(team => team.name.length > 0)
-                    .slice(0, item.teamCount);
-
-                return {
-                    ...item,
-                    teams
-                };
-            });
+        return parsed.filter(item =>
+            item && typeof item.id === "string" &&
+            typeof item.name === "string" &&
+            ["league", "knockout"].includes(item.format) &&
+            ["upcoming", "active", "completed"].includes(item.status) &&
+            Number.isInteger(item.teamCount) && item.teamCount >= 2 &&
+            item.teamCount <= 64
+        ).map(item => {
+            const teams = (Array.isArray(item.teams) ? item.teams : [])
+                .filter(t => t && typeof t.id === "string" && typeof t.name === "string")
+                .map(t => ({ id: t.id, name: t.name.trim() }))
+                .filter(t => t.name).slice(0, item.teamCount);
+            return { ...item, teams };
+        });
     } catch (error) {
         console.error("Could not load ARENA data:", error);
         return [];
@@ -89,11 +60,7 @@ function loadTournaments() {
 
 function saveTournaments() {
     try {
-        localStorage.setItem(
-            storage_key,
-            JSON.stringify(tournaments)
-        );
-
+        localStorage.setItem(storage_key, JSON.stringify(tournaments));
         return true;
     } catch (error) {
         console.error("Could not save ARENA data:", error);
@@ -102,18 +69,12 @@ function saveTournaments() {
     }
 }
 
-// ==================================================
-// GENERAL HELPERS
-// ==================================================
+// HELPERS
 
 function escapeHTML(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[character]);
+    return String(value).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[c]);
 }
 
 function formatLabel(format) {
@@ -121,99 +82,57 @@ function formatLabel(format) {
 }
 
 function statusLabel(status) {
-    const labels = {
-        upcoming: "Upcoming",
-        active: "In progress",
-        completed: "Completed"
-    };
-
-    return labels[status] || "Upcoming";
+    return ({ upcoming: "Upcoming", active: "In progress", completed: "Completed" })[status] || "Upcoming";
 }
 
 function sportIcon(sport) {
-    const icons = {
-        Football: "⚽",
-        Basketball: "🏀",
-        Volleyball: "🏐",
-        Esports: "🎮",
-        Other: "🏆"
-    };
-
-    return icons[sport] || "🏆";
+    return ({
+        Football: "⚽", Basketball: "🏀", Volleyball: "🏐",
+        Esports: "🎮", Chess: "♟️", Other: "🏆"
+    })[sport] || "🏆";
 }
 
 function formatDate(dateString) {
     if (!dateString) return "Date not set";
-
     const parts = dateString.split("-").map(Number);
-
     if (parts.length !== 3) return "Date not set";
-
     const [year, month, day] = parts;
     const date = new Date(year, month - 1, day);
-
-    if (
-        date.getFullYear() !== year ||
-        date.getMonth() !== month - 1 ||
-        date.getDate() !== day
-    ) {
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day)
         return "Date not set";
-    }
-
-    return date.toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric"
-    });
+    return date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function isValidDate(dateString) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
-        return false;
-    }
-
-    const [year, month, day] = dateString.split("-").map(Number);
-    const date = new Date(year, month - 1, day);
-
-    return (
-        date.getFullYear() === year &&
-        date.getMonth() === month - 1 &&
-        date.getDate() === day
-    );
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) return false;
+    const [y, m, d] = dateString.split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 }
 
 function createId() {
-    if (
-        window.crypto &&
-        typeof window.crypto.randomUUID === "function"
-    ) {
+    if (window.crypto && typeof window.crypto.randomUUID === "function")
         return window.crypto.randomUUID();
-    }
-
     return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
 function showToast(message) {
     clearTimeout(toastTimeout);
-
     elements.toast.textContent = message;
     elements.toast.classList.add("visible");
-
-    toastTimeout = setTimeout(() => {
-        elements.toast.classList.remove("visible");
-    }, 3000);
+    toastTimeout = setTimeout(() => elements.toast.classList.remove("visible"), 3000);
 }
 
 function getTournament(id) {
-    return tournaments.find(tournament => tournament.id === id);
+    return tournaments.find(t => t.id === id);
 }
 
-function getTeam(tournament, teamId) {
-    return tournament.teams.find(team => team.id === teamId);
+function getTeam(tournament, id) {
+    return tournament.teams.find(t => t.id === id);
 }
 
-function getTeamName(tournament, teamId) {
-    const team = getTeam(tournament, teamId);
+function getTeamName(tournament, id) {
+    const team = getTeam(tournament, id);
     return team ? team.name : "Waiting for winner";
 }
 
@@ -221,121 +140,69 @@ function competitionExists(tournament) {
     return Boolean(tournament.knockout || tournament.league);
 }
 
-// ==================================================
-// DASHBOARD STATISTICS
-// ==================================================
+function isChess(tournament) {
+    return tournament.sport === "Chess";
+}
+
+// DASHBOARD
 
 function updateStatistics() {
     elements.total.textContent = tournaments.length;
-
-    elements.active.textContent = tournaments.filter(
-        tournament => tournament.status === "active"
-    ).length;
-
-    elements.teams.textContent = tournaments.reduce(
-        (sum, tournament) => sum + tournament.teams.length,
-        0
-    );
-
-    elements.completed.textContent = tournaments.filter(
-        tournament => tournament.status === "completed"
-    ).length;
+    elements.active.textContent = tournaments.filter(t => t.status === "active").length;
+    elements.teams.textContent = tournaments.reduce((sum, t) => sum + t.teams.length, 0);
+    elements.completed.textContent = tournaments.filter(t => t.status === "completed").length;
 }
 
-// ==================================================
-// TOURNAMENT LIST, SEARCH AND FILTERS
-// ==================================================
-
 function renderTournaments() {
-    const searchTerm = elements.search.value.trim().toLowerCase();
-    const selectedFormat = elements.formatFilter.value;
-    const selectedStatus = elements.statusFilter.value;
+    const term = elements.search.value.trim().toLowerCase();
+    const format = elements.formatFilter.value;
+    const status = elements.statusFilter.value;
 
-    const filtered = tournaments.filter(tournament => {
-        const matchesSearch =
-            tournament.name.toLowerCase().includes(searchTerm) ||
-            String(tournament.sport).toLowerCase().includes(searchTerm) ||
-            tournament.teams.some(team =>
-                team.name.toLowerCase().includes(searchTerm)
-            );
-
-        const matchesFormat =
-            selectedFormat === "all" ||
-            tournament.format === selectedFormat;
-
-        const matchesStatus =
-            selectedStatus === "all" ||
-            tournament.status === selectedStatus;
-
-        return matchesSearch && matchesFormat && matchesStatus;
+    const filtered = tournaments.filter(t => {
+        const matchesSearch = t.name.toLowerCase().includes(term) ||
+            String(t.sport).toLowerCase().includes(term) ||
+            t.teams.some(team => team.name.toLowerCase().includes(term));
+        return matchesSearch && (format === "all" || t.format === format) &&
+            (status === "all" || t.status === status);
     });
 
-    if (filtered.length === 0) {
-        const hasTournaments = tournaments.length > 0;
-
-        const message = hasTournaments
-            ? "Try changing your search or filters."
-            : "Create your first tournament and start building your championship.";
-
+    if (!filtered.length) {
+        const has = tournaments.length > 0;
         elements.grid.innerHTML = `
             <div class="empty-state">
                 <div class="empty-icon">🏆</div>
-                <h3>${hasTournaments ? "No tournaments found" : "Your arena awaits"}</h3>
-                <p>${message}</p>
-                ${hasTournaments ? "" : `
-                    <button class="button button-primary"
-                        type="button" data-open-create>
-                        + Create your first tournament
-                    </button>
-                `}
-            </div>
-        `;
-
+                <h3>${has ? "No tournaments found" : "Your arena awaits"}</h3>
+                <p>${has ? "Try changing your search or filters." :
+                    "Create your first tournament and start building your championship."}</p>
+                ${has ? "" : `<button class="button button-primary" type="button" data-open-create>+ Create your first tournament</button>`}
+            </div>`;
         updateStatistics();
         return;
     }
 
-    elements.grid.innerHTML = filtered.map(tournament => `
+    elements.grid.innerHTML = filtered.map(t => `
         <article class="tournament-card">
             <div class="card-top">
-                <div class="sport-icon" aria-hidden="true">
-                    ${sportIcon(tournament.sport)}
-                </div>
-                <span class="status-badge status-${tournament.status}">
-                    ${statusLabel(tournament.status)}
-                </span>
+                <div class="sport-icon" aria-hidden="true">${sportIcon(t.sport)}</div>
+                <span class="status-badge status-${t.status}">${statusLabel(t.status)}</span>
             </div>
-
-            <h3 class="card-title">${escapeHTML(tournament.name)}</h3>
-            <div class="card-sport">${escapeHTML(tournament.sport)}</div>
-
+            <h3 class="card-title">${escapeHTML(t.name)}</h3>
+            <div class="card-sport">${escapeHTML(t.sport)}</div>
             <div class="card-meta">
-                <span class="format-badge">
-                    ${formatLabel(tournament.format)}
-                </span>
-                <span class="card-team-count">
-                    ${tournament.teams.length}/${tournament.teamCount} teams registered
-                </span>
+                <span class="format-badge">${formatLabel(t.format)}</span>
+                <span class="card-team-count">${t.teams.length}/${t.teamCount} ${isChess(t) ? "players" : "teams"} registered</span>
             </div>
-
             <div class="card-bottom">
-                <span class="card-date">${formatDate(tournament.date)}</span>
+                <span class="card-date">${formatDate(t.date)}</span>
                 <div class="card-actions">
-                    <button class="text-button" type="button"
-                        data-view="${escapeHTML(tournament.id)}">
-                        Manage tournament →
-                    </button>
+                    <button class="text-button" type="button" data-view="${escapeHTML(t.id)}">Manage tournament →</button>
                 </div>
             </div>
-        </article>
-    `).join("");
-
+        </article>`).join("");
     updateStatistics();
 }
 
-// ==================================================
-// CREATE TOURNAMENT
-// ==================================================
+// CREATE
 
 function openCreateDialog() {
     elements.formError.textContent = "";
@@ -361,23 +228,19 @@ function createTournament(event) {
         elements.name.focus();
         return;
     }
-
-    if (!["Football", "Basketball", "Volleyball", "Esports", "Other"].includes(sport)) {
+    if (!["Football", "Basketball", "Volleyball", "Esports", "Chess", "Other"].includes(sport)) {
         elements.formError.textContent = "Please choose a valid sport.";
         return;
     }
-
     if (!["league", "knockout"].includes(format)) {
         elements.formError.textContent = "Please choose a valid tournament format.";
         return;
     }
-
     if (!Number.isInteger(teamCount) || teamCount < 2 || teamCount > 64) {
-        elements.formError.textContent = "Choose between 2 and 64 teams.";
+        elements.formError.textContent = "Choose between 2 and 64 players/teams.";
         elements.teamCount.focus();
         return;
     }
-
     if (date && !isValidDate(date)) {
         elements.formError.textContent = "Please enter a valid start date.";
         elements.date.focus();
@@ -385,49 +248,32 @@ function createTournament(event) {
     }
 
     const tournament = {
-        id: createId(),
-        name,
-        sport,
-        format,
-        teamCount,
-        date,
-        status: "upcoming",
-        teams: [],
-        createdAt: new Date().toISOString()
+        id: createId(), name, sport, format, teamCount, date,
+        status: "upcoming", teams: [], createdAt: new Date().toISOString()
     };
-
     tournaments.unshift(tournament);
-
     if (!saveTournaments()) {
         tournaments.shift();
         return;
     }
-
     elements.createForm.reset();
     elements.teamCount.value = "4";
-
     closeCreateDialog();
-
     elements.search.value = "";
     elements.formatFilter.value = "all";
     elements.statusFilter.value = "all";
-
     renderTournaments();
     showToast("Tournament created successfully!");
 }
 
-// ==================================================
-// TOURNAMENT DETAILS
-// ==================================================
+// DETAILS AND ROSTER
 
 function openTournamentDetails(id) {
     const tournament = getTournament(id);
-
     if (!tournament) {
         showToast("Tournament not found.");
         return;
     }
-
     selectedTournamentId = id;
     renderTournamentDetails();
     elements.detailsDialog.showModal();
@@ -435,62 +281,32 @@ function openTournamentDetails(id) {
 
 function renderTournamentDetails() {
     const tournament = getTournament(selectedTournamentId);
-
     if (!tournament) return;
-
     elements.detailsName.textContent = tournament.name;
 
     const locked = competitionExists(tournament);
-
-    const teamsHTML = tournament.teams.length
-        ? tournament.teams.map((team, index) => `
-            <div class="detail-row">
-                <span>${index + 1}. ${escapeHTML(team.name)}</span>
-                <div class="card-actions">
-                    <button class="text-button" type="button"
-                        data-edit-team="${escapeHTML(team.id)}"
-                        ${locked ? "disabled" : ""}>
-                        Edit
-                    </button>
-                    <button class="text-button" type="button"
-                        data-remove-team="${escapeHTML(team.id)}"
-                        ${locked ? "disabled" : ""}>
-                        Remove
-                    </button>
-                </div>
+    const rosterLabel = isChess(tournament) ? "players" : "teams";
+    const rosterHTML = tournament.teams.length ? tournament.teams.map((team, index) => `
+        <div class="detail-row">
+            <span>${index + 1}. ${escapeHTML(team.name)}</span>
+            <div class="card-actions">
+                <button class="text-button" type="button" data-edit-team="${escapeHTML(team.id)}" ${locked ? "disabled" : ""}>Edit</button>
+                <button class="text-button" type="button" data-remove-team="${escapeHTML(team.id)}" ${locked ? "disabled" : ""}>Remove</button>
             </div>
-        `).join("")
-        : `
-            <div class="empty-state">
-                <div class="empty-icon">👥</div>
-                <h3>No teams registered yet</h3>
-                <p>Add your first team below to get started.</p>
-            </div>
-        `;
+        </div>`).join("") : `
+        <div class="empty-state">
+            <div class="empty-icon">${isChess(tournament) ? "♟️" : "👥"}</div>
+            <h3>No ${rosterLabel} registered yet</h3>
+            <p>Add the first ${isChess(tournament) ? "player" : "team"} below to get started.</p>
+        </div>`;
 
-    const atCapacity = tournament.teams.length >= tournament.teamCount;
+    const capacity = tournament.teams.length >= tournament.teamCount;
 
     elements.detailsContent.innerHTML = `
-        <div class="detail-row">
-            <span>Sport</span>
-            <strong>${escapeHTML(tournament.sport)}</strong>
-        </div>
-
-        <div class="detail-row">
-            <span>Format</span>
-            <strong>${formatLabel(tournament.format)}</strong>
-        </div>
-
-        <div class="detail-row">
-            <span>Registered teams</span>
-            <strong>${tournament.teams.length} / ${tournament.teamCount}</strong>
-        </div>
-
-        <div class="detail-row">
-            <span>Start date</span>
-            <strong>${formatDate(tournament.date)}</strong>
-        </div>
-
+        <div class="detail-row"><span>Sport</span><strong>${escapeHTML(tournament.sport)}</strong></div>
+        <div class="detail-row"><span>Format</span><strong>${formatLabel(tournament.format)}</strong></div>
+        <div class="detail-row"><span>Registered ${rosterLabel}</span><strong>${tournament.teams.length} / ${tournament.teamCount}</strong></div>
+        <div class="detail-row"><span>Start date</span><strong>${formatDate(tournament.date)}</strong></div>
         <div class="detail-row">
             <label for="detailsStatus">Tournament status</label>
             <select class="form-input" id="detailsStatus">
@@ -499,1209 +315,591 @@ function renderTournamentDetails() {
                 <option value="completed" ${tournament.status === "completed" ? "selected" : ""}>Completed</option>
             </select>
         </div>
+        <button class="button button-primary" id="saveStatus" type="button">Save status</button>
 
-        <button class="button button-primary" id="saveStatus" type="button">
-            Save status
-        </button>
-
-        <section class="team-management" style="margin-top: 24px;">
-            <div class="modal-header">
-                <div>
-                    <p class="eyebrow">TEAM ROSTER</p>
-                    <h3>Manage teams</h3>
-                    <p class="section-description">
-                        Register up to ${tournament.teamCount} teams.
-                    </p>
-                </div>
-            </div>
-
-            ${locked ? `
-                <p class="field-hint">
-                    Teams are locked while the competition schedule exists.
-                    Reset the schedule before changing teams.
-                </p>
-            ` : `
+        <section class="team-management" style="margin-top:24px;">
+            <div class="modal-header"><div>
+                <p class="eyebrow">${isChess(tournament) ? "PLAYER ROSTER" : "TEAM ROSTER"}</p>
+                <h3>Manage ${rosterLabel}</h3>
+                <p class="section-description">Register up to ${tournament.teamCount} ${rosterLabel}.</p>
+            </div></div>
+            ${locked ? `<p class="field-hint">Roster is locked while the competition schedule exists. Reset the schedule before changing ${rosterLabel}.</p>` : `
                 <form id="addTeamForm">
-                    <label class="field-label" for="newTeamName">Team name</label>
-                    <input class="form-input" id="newTeamName"
-                        name="teamName" type="text" maxlength="50"
-                        placeholder="e.g. 8-3 FC"
-                        ${atCapacity ? "disabled" : ""}
-                        required>
-
-                    <button class="button button-primary" type="submit"
-                        style="margin-top: 10px;"
-                        ${atCapacity ? "disabled" : ""}>
-                        + Add team
+                    <label class="field-label" for="newTeamName">${isChess(tournament) ? "Player name" : "Team name"}</label>
+                    <input class="form-input" id="newTeamName" name="teamName" type="text" maxlength="50"
+                        placeholder="${isChess(tournament) ? "e.g. Magnus" : "e.g. 8-3 FC"}" ${capacity ? "disabled" : ""} required>
+                    <button class="button button-primary" type="submit" style="margin-top:10px;" ${capacity ? "disabled" : ""}>
+                        + Add ${isChess(tournament) ? "player" : "team"}
                     </button>
-
-                    <p class="field-hint" id="teamFormMessage" role="status">
-                        ${atCapacity
-                            ? "Tournament capacity reached."
-                            : `${tournament.teamCount - tournament.teams.length} team places remaining.`}
-                    </p>
-                </form>
-            `}
-
-            <div class="team-list" style="display: grid; gap: 9px; margin-top: 18px;">
-                ${teamsHTML}
-            </div>
+                    <p class="field-hint" id="teamFormMessage" role="status">${capacity ? "Tournament capacity reached." : `${tournament.teamCount - tournament.teams.length} places remaining.`}</p>
+                </form>`}
+            <div class="team-list" style="display:grid;gap:9px;margin-top:18px;">${rosterHTML}</div>
         </section>
-
         ${renderCompetitionHTML(tournament)}
     `;
 }
 
-// ==================================================
-// TEAM MANAGEMENT
-// ==================================================
-
 function addTeam(event) {
     event.preventDefault();
-
     const tournament = getTournament(selectedTournamentId);
     const input = document.getElementById("newTeamName");
     const message = document.getElementById("teamFormMessage");
-
     if (!tournament || !input || !message) return;
-
     if (competitionExists(tournament)) {
-        showToast("Reset the competition before changing teams.");
+        showToast("Reset the competition before changing the roster.");
         return;
     }
-
     const name = input.value.trim();
-
     if (!name) {
-        message.textContent = "Enter a team name.";
+        message.textContent = "Enter a name.";
         input.focus();
         return;
     }
-
     if (name.length > 50) {
-        message.textContent = "Team names must be 50 characters or fewer.";
+        message.textContent = "Names must be 50 characters or fewer.";
         return;
     }
-
     if (tournament.teams.length >= tournament.teamCount) {
         message.textContent = "Tournament capacity reached.";
         return;
     }
-
-    const duplicate = tournament.teams.some(
-        team => team.name.toLowerCase() === name.toLowerCase()
-    );
-
-    if (duplicate) {
-        message.textContent = "A team with this name is already registered.";
+    if (tournament.teams.some(t => t.name.toLowerCase() === name.toLowerCase())) {
+        message.textContent = "A roster entry with this name already exists.";
         input.focus();
         return;
     }
-
     const team = { id: createId(), name };
     tournament.teams.push(team);
-
     if (!saveTournaments()) {
         tournament.teams.pop();
         return;
     }
-
     renderTournamentDetails();
     renderTournaments();
-    showToast(`${name} added to the tournament.`);
+    showToast(`${name} added.`);
 }
 
 function editTeam(teamId) {
     const tournament = getTournament(selectedTournamentId);
-
-    if (!tournament) return;
-
-    if (competitionExists(tournament)) {
-        showToast("Reset the competition before changing teams.");
+    if (!tournament || competitionExists(tournament)) {
+        showToast("Reset the competition before changing the roster.");
         return;
     }
-
-    const team = tournament.teams.find(item => item.id === teamId);
+    const team = tournament.teams.find(t => t.id === teamId);
     if (!team) return;
-
-    const newName = window.prompt("Enter the new team name:", team.name);
-
+    const newName = window.prompt("Enter the new name:", team.name);
     if (newName === null) return;
-
-    const trimmedName = newName.trim();
-
-    if (!trimmedName) {
-        showToast("Team name cannot be empty.");
+    const trimmed = newName.trim();
+    if (!trimmed) {
+        showToast("Name cannot be empty.");
         return;
     }
-
-    if (trimmedName.length > 50) {
-        showToast("Team names must be 50 characters or fewer.");
+    if (trimmed.length > 50) {
+        showToast("Names must be 50 characters or fewer.");
         return;
     }
-
-    const duplicate = tournament.teams.some(item =>
-        item.id !== teamId &&
-        item.name.toLowerCase() === trimmedName.toLowerCase()
-    );
-
-    if (duplicate) {
-        showToast("A team with this name already exists.");
+    if (tournament.teams.some(t => t.id !== teamId && t.name.toLowerCase() === trimmed.toLowerCase())) {
+        showToast("A roster entry with this name already exists.");
         return;
     }
-
-    const previousName = team.name;
-    team.name = trimmedName;
-
+    const old = team.name;
+    team.name = trimmed;
     if (!saveTournaments()) {
-        team.name = previousName;
+        team.name = old;
         return;
     }
-
     renderTournamentDetails();
     renderTournaments();
-    showToast("Team name updated.");
+    showToast("Name updated.");
 }
 
 function removeTeam(teamId) {
     const tournament = getTournament(selectedTournamentId);
-
-    if (!tournament) return;
-
-    if (competitionExists(tournament)) {
-        showToast("Reset the competition before changing teams.");
+    if (!tournament || competitionExists(tournament)) {
+        showToast("Reset the competition before changing the roster.");
         return;
     }
-
-    const index = tournament.teams.findIndex(item => item.id === teamId);
-
-    if (index === -1) return;
-
+    const index = tournament.teams.findIndex(t => t.id === teamId);
+    if (index < 0) return;
     const team = tournament.teams[index];
-
-    if (!window.confirm(`Remove "${team.name}" from this tournament?`)) {
-        return;
-    }
-
+    if (!window.confirm(`Remove "${team.name}" from this tournament?`)) return;
     tournament.teams.splice(index, 1);
-
     if (!saveTournaments()) {
         tournament.teams.splice(index, 0, team);
         return;
     }
-
     renderTournamentDetails();
     renderTournaments();
     showToast(`${team.name} removed.`);
 }
 
-// ==================================================
 // COMPETITION MENU
-// ==================================================
-
-
 
 function renderCompetitionHTML(tournament) {
-    const tournamentId = encodeURIComponent(tournament.id);
-
+    const tid = encodeURIComponent(tournament.id);
     if (tournament.format === "knockout" && tournament.knockout) {
-        return `
-            <section class="competition-overview">
-                <p class="eyebrow">KNOCKOUT COMPETITION</p>
-                <h3>Your tournament bracket</h3>
-                <p class="section-description">
-                    Open the dedicated bracket page to manage matches
-                    and follow teams through each round.
-                </p>
-
-                <a class="button button-primary"
-                   href="bracket.html?tournament=${tournamentId}">
-                    View Knockout Bracket →
-                </a>
-
-                <button class="button button-secondary"
-                    type="button" data-reset-competition>
-                    Reset bracket
-                </button>
-            </section>
-        `;
+        return `<section class="competition-overview">
+            <p class="eyebrow">KNOCKOUT COMPETITION</p><h3>Your tournament bracket</h3>
+            <p class="section-description">Open the dedicated bracket page to manage matches and follow players/teams through each round.</p>
+            <a class="button button-primary" href="bracket.html?tournament=${tid}">View Knockout Bracket →</a>
+            <button class="button button-secondary" type="button" data-reset-competition>Reset bracket</button>
+        </section>`;
     }
-
     if (tournament.format === "league" && tournament.league) {
-        const completed = tournament.league.matches.filter(match =>
-            Number.isInteger(match.scoreA) &&
-            Number.isInteger(match.scoreB)
-        ).length;
-
-        return `
-            <section class="competition-overview">
-                <p class="eyebrow">LEAGUE COMPETITION</p>
-                <h3>Your league is ready</h3>
-                <p class="section-description">
-                    Manage fixtures, enter match results, and view
-                    automatically updated league standings.
-                </p>
-
-                <div class="competition-summary">
-                    <div>
-                        <strong>${tournament.league.matches.length}</strong>
-                        <span>Total matches</span>
-                    </div>
-                    <div>
-                        <strong>${completed}</strong>
-                        <span>Results recorded</span>
-                    </div>
-                </div>
-
-                <a class="button button-primary"
-                   href="league.html?tournament=${tournamentId}">
-                    Open League System →
-                </a>
-
-                <button class="button button-secondary"
-                    type="button" data-reset-competition>
-                    Reset league
-                </button>
-            </section>
-        `;
+        const done = tournament.league.matches.filter(m => m.result !== undefined || (Number.isInteger(m.scoreA) && Number.isInteger(m.scoreB))).length;
+        return `<section class="competition-overview">
+            <p class="eyebrow">LEAGUE COMPETITION</p><h3>Your league is ready</h3>
+            <p class="section-description">Manage fixtures, enter results, and view automatically updated standings.</p>
+            <div class="competition-summary"><div><strong>${tournament.league.matches.length}</strong><span>Total matches</span></div><div><strong>${done}</strong><span>Results recorded</span></div></div>
+            <a class="button button-primary" href="league.html?tournament=${tid}">Open League System →</a>
+            <button class="button button-secondary" type="button" data-reset-competition>Reset league</button>
+        </section>`;
     }
-
-    const enoughTeams = tournament.teams.length >= 2;
-
-    return `
-        <section class="competition-overview">
-            <p class="eyebrow">COMPETITION ENGINE</p>
-            <h3>${formatLabel(tournament.format)} setup</h3>
-            <p class="section-description">
-                ${tournament.format === "knockout"
-                    ? "Generate a bracket where winners advance to the next round."
-                    : "Generate round-robin fixtures where every team plays every other team once."}
-            </p>
-
-            <p class="field-hint">
-                ${enoughTeams
-                    ? `${tournament.teams.length} teams are registered and ready.`
-                    : "Register at least 2 teams before generating the competition."}
-            </p>
-
-            <button class="button button-primary"
-                type="button" data-generate-competition
-                ${enoughTeams ? "" : "disabled"}>
-                Generate ${tournament.format === "knockout"
-                    ? "bracket"
-                    : "league fixtures"}
-            </button>
-        </section>
-    `;
+    const enough = tournament.teams.length >= 2;
+    return `<section class="competition-overview">
+        <p class="eyebrow">COMPETITION ENGINE</p><h3>${formatLabel(tournament.format)} setup</h3>
+        <p class="section-description">${tournament.format === "knockout" ? "Generate a bracket where winners advance to the next round." : "Generate round-robin fixtures where every participant plays every other participant once."}</p>
+        <p class="field-hint">${enough ? `${tournament.teams.length} ${isChess(tournament) ? "players" : "teams"} are registered and ready.` : `Register at least 2 ${isChess(tournament) ? "players" : "teams"} before generating the competition.`}</p>
+        <button class="button button-primary" type="button" data-generate-competition ${enough ? "" : "disabled"}>Generate ${tournament.format === "knockout" ? "bracket" : "league fixtures"}</button>
+    </section>`;
 }
 
+// KNOCKOUT
 
-
-// ==================================================
-// KNOCKOUT ENGINE
-// ==================================================
-
-function nextPowerOfTwo(number) {
-    let result = 1;
-
-    while (result < number) {
-        result *= 2;
-    }
-
-    return result;
+function nextPowerOfTwo(n) {
+    let r = 1;
+    while (r < n) r *= 2;
+    return r;
 }
 
-function getRoundName(matchCount, roundIndex) {
-    const names = {
-        1: "Final",
-        2: "Semi-finals",
-        4: "Quarter-finals",
-        8: "Round of 16",
-        16: "Round of 32",
-        32: "Round of 64"
-    };
-
-    return names[matchCount] || `Round ${roundIndex + 1}`;
+function getRoundName(count, index) {
+    return ({ 1: "Final", 2: "Semi-finals", 4: "Quarter-finals", 8: "Round of 16", 16: "Round of 32", 32: "Round of 64" })[count] || `Round ${index + 1}`;
 }
 
-function createEmptyMatch(teamAId = null, teamBId = null) {
-    return {
-        id: createId(),
-        teamAId,
-        teamBId,
-        scoreA: null,
-        scoreB: null,
-        winnerId: null,
-        status: "pending"
-    };
+function createEmptyMatch(a = null, b = null) {
+    return { id: createId(), teamAId: a, teamBId: b, scoreA: null, scoreB: null, winnerId: null, status: "pending" };
 }
 
 function generateKnockout(tournament) {
-    const teamIds = tournament.teams.map(team => team.id);
-    const bracketSize = nextPowerOfTwo(teamIds.length);
-
-    while (teamIds.length < bracketSize) {
-        teamIds.push(null);
-    }
-
+    const ids = tournament.teams.map(t => t.id);
+    const size = nextPowerOfTwo(ids.length);
+    while (ids.length < size) ids.push(null);
     const rounds = [];
-    let matchCount = bracketSize / 2;
-    let roundIndex = 0;
-
-    while (matchCount >= 1) {
+    let count = size / 2, index = 0;
+    while (count >= 1) {
         const matches = [];
-
-        if (roundIndex === 0) {
-            for (let i = 0; i < teamIds.length; i += 2) {
-                matches.push(createEmptyMatch(teamIds[i], teamIds[i + 1]));
-            }
+        if (index === 0) {
+            for (let i = 0; i < ids.length; i += 2) matches.push(createEmptyMatch(ids[i], ids[i + 1]));
         } else {
-            for (let i = 0; i < matchCount; i++) {
-                matches.push(createEmptyMatch());
-            }
+            for (let i = 0; i < count; i++) matches.push(createEmptyMatch());
         }
-
-        rounds.push({
-            name: getRoundName(matchCount, roundIndex),
-            matches
-        });
-
-        if (matchCount === 1) break;
-
-        matchCount /= 2;
-        roundIndex++;
+        rounds.push({ name: getRoundName(count, index), matches });
+        if (count === 1) break;
+        count /= 2;
+        index++;
     }
-
-    tournament.knockout = {
-        rounds,
-        generatedAt: new Date().toISOString()
-    };
-
+    tournament.knockout = { rounds, generatedAt: new Date().toISOString() };
     syncKnockout(tournament);
 }
 
 function syncKnockout(tournament) {
-    if (!tournament.knockout || !Array.isArray(tournament.knockout.rounds)) {
-        return;
-    }
-
+    if (!tournament.knockout || !Array.isArray(tournament.knockout.rounds)) return;
     const rounds = tournament.knockout.rounds;
+    rounds.forEach((round, ri) => round.matches.forEach((match, mi) => {
+        if (!match.teamAId || !match.teamBId) {
+            match.winnerId = null;
+            match.status = "waiting";
+            return;
+        }
+        const valid = Number.isInteger(match.scoreA) && Number.isInteger(match.scoreB) && match.scoreA >= 0 && match.scoreB >= 0;
+        if (!valid) {
+            match.winnerId = null;
+            match.status = "pending";
+            return;
+        }
 
-    rounds.forEach((round, roundIndex) => {
-        round.matches.forEach((match, matchIndex) => {
-            // Skip matches that don't have both teams yet
-            if (!match.teamAId || !match.teamBId) {
-                match.winnerId = null;
-                match.status = "waiting";
-                return;
-            }
-
-            // The final match doesn't feed into another round
-            const validScores =
-                Number.isInteger(match.scoreA) &&
-                Number.isInteger(match.scoreB) &&
-                match.scoreA >= 0 &&
-                match.scoreB >= 0;
-
-            // No valid result has been recorded
-            if (!validScores) {
-                match.winnerId = null;
-                match.status = "pending";
-                return;
-            }
-
-            // Knockout matches cannot end in a tie
-            if (match.scoreA === match.scoreB) {
-                match.winnerId = null;
-                match.status = "pending";
-                return;
-            }
-
-            // Determine the winner
-            match.winnerId =
-                match.scoreA > match.scoreB
-                    ? match.teamAId
-                    : match.teamBId;
-
-            match.status = "completed";
-
-            // Advance the winner to the next round
-            if (roundIndex < rounds.length - 1) {
-                const nextRound = rounds[roundIndex + 1];
-                const nextMatchIndex = Math.floor(matchIndex / 2);
-                const nextMatch = nextRound.matches[nextMatchIndex];
-
-                if (nextMatch) {
-                    const previousTeamA = nextMatch.teamAId;
-                    const previousTeamB = nextMatch.teamBId;
-
-                    if (matchIndex % 2 === 0) {
-                        nextMatch.teamAId = match.winnerId;
-                    } else {
-                        nextMatch.teamBId = match.winnerId;
-                    }
-
-                    // Clear the next match's result if its participants changed
-                    if (
-                        previousTeamA !== nextMatch.teamAId ||
-                        previousTeamB !== nextMatch.teamBId
-                    ) {
-                        nextMatch.scoreA = null;
-                        nextMatch.scoreB = null;
-                        nextMatch.winnerId = null;
-                        nextMatch.status = "pending";
-                    }
-                }
+        // Chess knockout results may be tied; tiebreakWinnerId is selected separately.
+        if (isChess(tournament) && match.scoreA === match.scoreB) {
+            if (match.tiebreakWinnerId === match.teamAId || match.tiebreakWinnerId === match.teamBId) {
+                match.winnerId = match.tiebreakWinnerId;
+                match.status = "completed";
             } else {
-                // The last round determines the champion
-                tournament.knockout.championId = match.winnerId;
+                match.winnerId = null;
+                match.status = "tiebreak";
+                return;
             }
-        });
-    });
+        } else if (match.scoreA === match.scoreB) {
+            match.winnerId = null;
+            match.status = "pending";
+            return;
+        } else {
+            match.winnerId = match.scoreA > match.scoreB ? match.teamAId : match.teamBId;
+            match.status = "completed";
+            match.tiebreakWinnerId = null;
+        }
+
+        if (ri < rounds.length - 1) {
+            const next = rounds[ri + 1].matches[Math.floor(mi / 2)];
+            if (next) {
+                const oldA = next.teamAId, oldB = next.teamBId;
+                if (mi % 2 === 0) next.teamAId = match.winnerId;
+                else next.teamBId = match.winnerId;
+                if (oldA !== next.teamAId || oldB !== next.teamBId) {
+                    next.scoreA = null; next.scoreB = null; next.winnerId = null;
+                    next.tiebreakWinnerId = null; next.status = "pending";
+                }
+            }
+        } else {
+            tournament.knockout.championId = match.winnerId;
+        }
+    }));
 }
 
 function renderKnockout(tournament) {
     const rounds = tournament.knockout.rounds;
-    const finalMatch = rounds[rounds.length - 1].matches[0];
+    const final = rounds[rounds.length - 1].matches[0];
+    const champion = final && final.winnerId ? getTeamName(tournament, final.winnerId) : null;
 
-    const champion = finalMatch && finalMatch.winnerId
-        ? getTeamName(tournament, finalMatch.winnerId)
-        : null;
-
-    const roundsHTML = rounds.map((round, roundIndex) => `
-        <section style="margin-top: 22px;">
-            <h4>${escapeHTML(round.name)}</h4>
-
-            <div style="display: grid; gap: 12px;">
-                ${round.matches.map((match, matchIndex) => `
-                    <article style="padding: 14px; border: 1px solid #304566; border-radius: 12px;">
-                        <p class="field-hint">
-                            Match ${matchIndex + 1}
-                        </p>
-
-                        <div style="display: flex; justify-content: space-between; gap: 12px; margin: 8px 0;">
-                            <strong>${escapeHTML(getTeamName(tournament, match.teamAId))}</strong>
-                            <strong>${match.scoreA ?? "–"}</strong>
-                        </div>
-
-                        <div style="display: flex; justify-content: space-between; gap: 12px; margin: 8px 0;">
-                            <strong>${escapeHTML(getTeamName(tournament, match.teamBId))}</strong>
-                            <strong>${match.scoreB ?? "–"}</strong>
-                        </div>
-
-                        ${match.status === "bye" ? `
-                            <p class="field-hint">BYE — advances automatically</p>
-                        ` : match.status === "waiting" ? `
-                            <p class="field-hint">Waiting for the previous round.</p>
-                        ` : match.teamAId && match.teamBId ? `
-                            <form data-save-match="${escapeHTML(match.id)}"
-                                data-engine="knockout"
-                                style="display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
-
-                                <div style="flex: 1; min-width: 70px;">
-                                    <label class="field-label">Score A</label>
-                                    <input class="form-input" name="scoreA"
-                                        type="number" min="0" step="1"
-                                        value="${match.scoreA ?? ""}" required>
-                                </div>
-
-                                <div style="flex: 1; min-width: 70px;">
-                                    <label class="field-label">Score B</label>
-                                    <input class="form-input" name="scoreB"
-                                        type="number" min="0" step="1"
-                                        value="${match.scoreB ?? ""}" required>
-                                </div>
-
-                                <button class="button button-primary" type="submit">
-                                    Save score
-                                </button>
-                            </form>
-
-                            ${match.status === "complete" ? `
-                                <p class="field-hint">
-                                    Winner: ${escapeHTML(getTeamName(tournament, match.winnerId))}
-                                </p>
-                            ` : `
-                                <p class="field-hint">
-                                    A knockout match cannot end in a draw.
-                                </p>
-                            `}
-                        ` : `
-                            <p class="field-hint">Waiting for qualified teams.</p>
-                        `}
-                    </article>
-                `).join("")}
+    const roundsHTML = rounds.map((round, ri) => `
+        <section style="margin-top:22px;"><h4>${escapeHTML(round.name)}</h4>
+            <div style="display:grid;gap:12px;">
+            ${round.matches.map((match, mi) => `
+                <article style="padding:14px;border:1px solid #304566;border-radius:12px;">
+                    <p class="field-hint">Match ${mi + 1}</p>
+                    <div style="display:flex;justify-content:space-between;gap:12px;margin:8px 0;"><strong>${escapeHTML(getTeamName(tournament, match.teamAId))}</strong><strong>${match.scoreA ?? "–"}</strong></div>
+                    <div style="display:flex;justify-content:space-between;gap:12px;margin:8px 0;"><strong>${escapeHTML(getTeamName(tournament, match.teamBId))}</strong><strong>${match.scoreB ?? "–"}</strong></div>
+                    ${match.status === "waiting" ? `<p class="field-hint">Waiting for the previous round.</p>` :
+                    match.teamAId && match.teamBId ? `
+                        <form data-save-match="${escapeHTML(match.id)}" data-engine="knockout" style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                            <div style="flex:1;min-width:70px;"><label class="field-label">${isChess(tournament) ? "Points A" : "Score A"}</label><input class="form-input" name="scoreA" type="number" min="0" step="${isChess(tournament) ? "0.5" : "1"}" value="${match.scoreA ?? ""}" required></div>
+                            <div style="flex:1;min-width:70px;"><label class="field-label">${isChess(tournament) ? "Points B" : "Score B"}</label><input class="form-input" name="scoreB" type="number" min="0" step="${isChess(tournament) ? "0.5" : "1"}" value="${match.scoreB ?? ""}" required></div>
+                            <button class="button button-primary" type="submit">Save ${isChess(tournament) ? "result" : "score"}</button>
+                        </form>
+                        ${match.status === "tiebreak" ? `<div class="field-hint" style="margin-top:10px;">Draw recorded. Select who advances:<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"><button class="button button-secondary" type="button" data-tiebreak="${escapeHTML(match.id)}" data-winner="${escapeHTML(match.teamAId)}">${escapeHTML(getTeamName(tournament, match.teamAId))}</button><button class="button button-secondary" type="button" data-tiebreak="${escapeHTML(match.id)}" data-winner="${escapeHTML(match.teamBId)}">${escapeHTML(getTeamName(tournament, match.teamBId))}</button></div></div>` :
+                        match.winnerId ? `<p class="field-hint">Winner: ${escapeHTML(getTeamName(tournament, match.winnerId))}</p>` :
+                        `<p class="field-hint">${isChess(tournament) ? "Equal points require selecting a tiebreak winner." : "A knockout match cannot end in a draw."}</p>`}
+                    ` : `<p class="field-hint">Waiting for qualified participants.</p>`}
+                </article>`).join("")}
             </div>
-        </section>
-    `).join("");
+        </section>`).join("");
 
-    return `
-        <section style="margin-top: 30px;">
-            <p class="eyebrow">KNOCKOUT BRACKET</p>
-            <h3>Competition bracket</h3>
-
-            ${champion ? `
-                <div style="margin-top: 14px; padding: 18px; border: 1px solid #d8b45a; border-radius: 12px;">
-                    <p class="eyebrow">CHAMPION</p>
-                    <h3>🏆 ${escapeHTML(champion)}</h3>
-                </div>
-            ` : `
-                <p class="section-description">
-                    Record each match result to advance its winner.
-                </p>
-            `}
-
-            ${roundsHTML}
-
-            <button class="button" type="button"
-                data-reset-competition style="margin-top: 22px;">
-                Reset bracket
-            </button>
-        </section>
-    `;
+    return `<section style="margin-top:30px;"><p class="eyebrow">KNOCKOUT BRACKET</p><h3>Competition bracket</h3>
+        ${champion ? `<div style="margin-top:14px;padding:18px;border:1px solid #d8b45a;border-radius:12px;"><p class="eyebrow">CHAMPION</p><h3>🏆 ${escapeHTML(champion)}</h3></div>` : `<p class="section-description">Record results to advance winners.</p>`}
+        ${roundsHTML}<button class="button" type="button" data-reset-competition style="margin-top:22px;">Reset bracket</button></section>`;
 }
 
-// ==================================================
-// LEAGUE ENGINE
-// ==================================================
+// LEAGUE
 
 function generateLeague(tournament) {
-    const rotatingTeams = tournament.teams.map(team => team.id);
-
-    if (rotatingTeams.length % 2 !== 0) {
-        rotatingTeams.push(null);
-    }
-
-    const numberOfTeams = rotatingTeams.length;
-    const numberOfRounds = numberOfTeams - 1;
-    const matches = [];
-    const byes = [];
-
-    for (let round = 1; round <= numberOfRounds; round++) {
-        for (let i = 0; i < numberOfTeams / 2; i++) {
-            let teamAId = rotatingTeams[i];
-            let teamBId = rotatingTeams[numberOfTeams - 1 - i];
-
-            if (!teamAId || !teamBId) {
-                const byeTeamId = teamAId || teamBId;
-
-                if (byeTeamId) {
-                    byes.push({
-                        round,
-                        teamId: byeTeamId
-                    });
-                }
-
+    const ring = tournament.teams.map(t => t.id);
+    if (ring.length % 2) ring.push(null);
+    const n = ring.length, rounds = n - 1, matches = [], byes = [];
+    for (let r = 1; r <= rounds; r++) {
+        for (let i = 0; i < n / 2; i++) {
+            let a = ring[i], b = ring[n - 1 - i];
+            if (!a || !b) {
+                const bye = a || b;
+                if (bye) byes.push({ round: r, teamId: bye });
                 continue;
             }
-
-            // Alternate home and away orientation.
-            if (round % 2 === 0) {
-                [teamAId, teamBId] = [teamBId, teamAId];
-            }
-
-            matches.push({
-                id: createId(),
-                round,
-                teamAId,
-                teamBId,
-                scoreA: null,
-                scoreB: null
-            });
+            if (r % 2 === 0) [a, b] = [b, a];
+            matches.push({ id: createId(), round: r, teamAId: a, teamBId: b, scoreA: null, scoreB: null });
         }
-
-        // Keep the first team fixed and rotate the others.
-        const lastTeam = rotatingTeams.pop();
-        rotatingTeams.splice(1, 0, lastTeam);
+        const last = ring.pop();
+        ring.splice(1, 0, last);
     }
-
-    tournament.league = {
-        matches,
-        byes,
-        generatedAt: new Date().toISOString()
-    };
+    tournament.league = { matches, byes, generatedAt: new Date().toISOString() };
 }
 
 function getLeagueStandings(tournament) {
-    const table = tournament.teams.map(team => ({
-        teamId: team.id,
-        name: team.name,
-        played: 0,
-        wins: 0,
-        draws: 0,
-        losses: 0,
-        goalsFor: 0,
-        goalsAgainst: 0,
-        goalDifference: 0,
-        points: 0
+    const chess = isChess(tournament);
+    const table = tournament.teams.map(t => ({
+        teamId: t.id, name: t.name, played: 0, wins: 0, draws: 0, losses: 0,
+        goalsFor: 0, goalsAgainst: 0, goalDifference: 0, points: 0
     }));
+    const byId = new Map(table.map(t => [t.teamId, t]));
 
-    const byId = new Map(table.map(team => [team.teamId, team]));
+    tournament.league.matches.forEach(m => {
+        if (!Number.isFinite(m.scoreA) || !Number.isFinite(m.scoreB)) return;
+        const a = byId.get(m.teamAId), b = byId.get(m.teamBId);
+        if (!a || !b) return;
+        a.played++; b.played++;
+        a.goalsFor += m.scoreA; a.goalsAgainst += m.scoreB;
+        b.goalsFor += m.scoreB; b.goalsAgainst += m.scoreA;
 
-    tournament.league.matches.forEach(match => {
-        if (
-            !Number.isInteger(match.scoreA) ||
-            !Number.isInteger(match.scoreB)
-        ) {
-            return;
-        }
-
-        const teamA = byId.get(match.teamAId);
-        const teamB = byId.get(match.teamBId);
-
-        if (!teamA || !teamB) return;
-
-        teamA.played++;
-        teamB.played++;
-
-        teamA.goalsFor += match.scoreA;
-        teamA.goalsAgainst += match.scoreB;
-
-        teamB.goalsFor += match.scoreB;
-        teamB.goalsAgainst += match.scoreA;
-
-        if (match.scoreA > match.scoreB) {
-            teamA.wins++;
-            teamA.points += 3;
-            teamB.losses++;
-        } else if (match.scoreB > match.scoreA) {
-            teamB.wins++;
-            teamB.points += 3;
-            teamA.losses++;
+        if (m.scoreA > m.scoreB) {
+            a.wins++; b.losses++; a.points += chess ? 1 : 3;
+        } else if (m.scoreB > m.scoreA) {
+            b.wins++; a.losses++; b.points += chess ? 1 : 3;
         } else {
-            teamA.draws++;
-            teamB.draws++;
-            teamA.points++;
-            teamB.points++;
+            a.draws++; b.draws++;
+            a.points += chess ? 0.5 : 1;
+            b.points += chess ? 0.5 : 1;
         }
     });
-
-    table.forEach(team => {
-        team.goalDifference = team.goalsFor - team.goalsAgainst;
-    });
-
-    table.sort((a, b) =>
-        b.points - a.points ||
-        b.goalDifference - a.goalDifference ||
-        b.goalsFor - a.goalsFor ||
-        a.name.localeCompare(b.name)
-    );
-
+    table.forEach(t => t.goalDifference = t.goalsFor - t.goalsAgainst);
+    table.sort((a, b) => b.points - a.points || b.goalDifference - a.goalDifference || b.goalsFor - a.goalsFor || a.name.localeCompare(b.name));
     return table;
 }
 
 function renderLeague(tournament) {
     const league = tournament.league;
     const standings = getLeagueStandings(tournament);
+    const chess = isChess(tournament);
+    const completed = league.matches.filter(m => Number.isFinite(m.scoreA) && Number.isFinite(m.scoreB)).length;
+    const allComplete = completed === league.matches.length;
 
-    const completedMatches = league.matches.filter(match =>
-        Number.isInteger(match.scoreA) &&
-        Number.isInteger(match.scoreB)
-    ).length;
+    const standingsHTML = standings.map((t, i) => `
+        <tr><td style="padding:8px;">${i + 1}</td><td style="padding:8px;">${escapeHTML(t.name)}</td><td style="padding:8px;">${t.played}</td><td style="padding:8px;">${t.wins}</td><td style="padding:8px;">${t.draws}</td><td style="padding:8px;">${t.losses}</td><td style="padding:8px;">${t.goalDifference}</td><td style="padding:8px;"><strong>${t.points}</strong></td></tr>`).join("");
 
-    const allComplete = completedMatches === league.matches.length;
-
-    const standingsHTML = standings.map((team, index) => `
-        <tr>
-            <td style="padding: 8px;">${index + 1}</td>
-            <td style="padding: 8px;">${escapeHTML(team.name)}</td>
-            <td style="padding: 8px;">${team.played}</td>
-            <td style="padding: 8px;">${team.wins}</td>
-            <td style="padding: 8px;">${team.draws}</td>
-            <td style="padding: 8px;">${team.losses}</td>
-            <td style="padding: 8px;">${team.goalDifference}</td>
-            <td style="padding: 8px;"><strong>${team.points}</strong></td>
-        </tr>
-    `).join("");
-
-    const roundNumbers = [...new Set(
-        league.matches.map(match => match.round)
-    )].sort((a, b) => a - b);
-
-    const roundsHTML = roundNumbers.map(roundNumber => {
-        const roundMatches = league.matches.filter(
-            match => match.round === roundNumber
-        );
-
-        const bye = league.byes.find(item => item.round === roundNumber);
-
-        return `
-            <details style="margin-top: 12px; padding: 12px; border: 1px solid #304566; border-radius: 10px;"
-                ${roundNumber === 1 ? "open" : ""}>
-                <summary style="cursor: pointer; font-weight: 700;">
-                    Round ${roundNumber}
-                </summary>
-
-                ${bye ? `
-                    <p class="field-hint">
-                        Bye: ${escapeHTML(getTeamName(tournament, bye.teamId))}
-                    </p>
-                ` : ""}
-
-                <div style="display: grid; gap: 12px; margin-top: 12px;">
-                    ${roundMatches.map((match, index) => `
-                        <article style="padding: 12px; border: 1px solid #304566; border-radius: 10px;">
-                            <p class="field-hint">Match ${index + 1}</p>
-
-                            <div style="display: flex; justify-content: space-between; gap: 12px; margin: 8px 0;">
-                                <strong>${escapeHTML(getTeamName(tournament, match.teamAId))}</strong>
-                                <strong>${match.scoreA ?? "–"}</strong>
-                            </div>
-
-                            <div style="display: flex; justify-content: space-between; gap: 12px; margin: 8px 0;">
-                                <strong>${escapeHTML(getTeamName(tournament, match.teamBId))}</strong>
-                                <strong>${match.scoreB ?? "–"}</strong>
-                            </div>
-
-                            <form data-save-match="${escapeHTML(match.id)}"
-                                data-engine="league"
-                                style="display: flex; align-items: end; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
-
-                                <div style="flex: 1; min-width: 70px;">
-                                    <label class="field-label">Score A</label>
-                                    <input class="form-input" name="scoreA"
-                                        type="number" min="0" step="1"
-                                        value="${match.scoreA ?? ""}" required>
-                                </div>
-
-                                <div style="flex: 1; min-width: 70px;">
-                                    <label class="field-label">Score B</label>
-                                    <input class="form-input" name="scoreB"
-                                        type="number" min="0" step="1"
-                                        value="${match.scoreB ?? ""}" required>
-                                </div>
-
-                                <button class="button button-primary" type="submit">
-                                    Save result
-                                </button>
-                            </form>
-                        </article>
-                    `).join("")}
-                </div>
-            </details>
-        `;
+    const roundNumbers = [...new Set(league.matches.map(m => m.round))].sort((a, b) => a - b);
+    const roundsHTML = roundNumbers.map(r => {
+        const matches = league.matches.filter(m => m.round === r);
+        const bye = league.byes.find(b => b.round === r);
+        return `<details style="margin-top:12px;padding:12px;border:1px solid #304566;border-radius:10px;" ${r === 1 ? "open" : ""}>
+            <summary style="cursor:pointer;font-weight:700;">Round ${r}</summary>
+            ${bye ? `<p class="field-hint">Bye: ${escapeHTML(getTeamName(tournament, bye.teamId))}</p>` : ""}
+            <div style="display:grid;gap:12px;margin-top:12px;">
+            ${matches.map((m, i) => `<article style="padding:12px;border:1px solid #304566;border-radius:10px;">
+                <p class="field-hint">Match ${i + 1}</p>
+                <div style="display:flex;justify-content:space-between;gap:12px;margin:8px 0;"><strong>${escapeHTML(getTeamName(tournament, m.teamAId))}</strong><strong>${m.scoreA ?? "–"}</strong></div>
+                <div style="display:flex;justify-content:space-between;gap:12px;margin:8px 0;"><strong>${escapeHTML(getTeamName(tournament, m.teamBId))}</strong><strong>${m.scoreB ?? "–"}</strong></div>
+                <form data-save-match="${escapeHTML(m.id)}" data-engine="league" style="display:flex;align-items:end;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                    <div style="flex:1;min-width:70px;"><label class="field-label">${chess ? "Points A" : "Score A"}</label><input class="form-input" name="scoreA" type="number" min="0" step="${chess ? "0.5" : "1"}" value="${m.scoreA ?? ""}" required></div>
+                    <div style="flex:1;min-width:70px;"><label class="field-label">${chess ? "Points B" : "Score B"}</label><input class="form-input" name="scoreB" type="number" min="0" step="${chess ? "0.5" : "1"}" value="${m.scoreB ?? ""}" required></div>
+                    <button class="button button-primary" type="submit">Save ${chess ? "result" : "score"}</button>
+                </form>
+            </article>`).join("")}
+            </div></details>`;
     }).join("");
 
-    return `
-        <section style="margin-top: 30px;">
-            <p class="eyebrow">LEAGUE ENGINE</p>
-            <h3>League standings</h3>
-
-            <p class="section-description">
-                ${completedMatches} of ${league.matches.length} matches completed.
-                A win earns 3 points; a draw earns 1 point per team.
-            </p>
-
-            ${allComplete ? `
-                <p class="field-hint">
-                    All fixtures have results. The table shows the final standings.
-                </p>
-            ` : ""}
-
-            <div style="overflow-x: auto; margin-top: 14px;">
-                <table style="width: 100%; border-collapse: collapse; text-align: left;">
-                    <thead>
-                        <tr>
-                            <th style="padding: 8px;">#</th>
-                            <th style="padding: 8px;">Team</th>
-                            <th style="padding: 8px;">P</th>
-                            <th style="padding: 8px;">W</th>
-                            <th style="padding: 8px;">D</th>
-                            <th style="padding: 8px;">L</th>
-                            <th style="padding: 8px;">GD</th>
-                            <th style="padding: 8px;">Pts</th>
-                        </tr>
-                    </thead>
-                    <tbody>${standingsHTML}</tbody>
-                </table>
-            </div>
-
-            <h3 style="margin-top: 26px;">Fixtures and results</h3>
-            ${roundsHTML}
-
-            <button class="button" type="button"
-                data-reset-competition style="margin-top: 22px;">
-                Reset league
-            </button>
-        </section>
-    `;
+    return `<section style="margin-top:30px;"><p class="eyebrow">LEAGUE ENGINE</p><h3>${chess ? "Chess standings" : "League standings"}</h3>
+        <p class="section-description">${completed} of ${league.matches.length} matches completed. ${chess ? "Win = 1 point; draw = 0.5 point each; loss = 0." : "A win earns 3 points; a draw earns 1 point per team."}</p>
+        ${allComplete ? `<p class="field-hint">All fixtures have results. The table shows final standings.</p>` : ""}
+        <div style="overflow-x:auto;margin-top:14px;"><table style="width:100%;border-collapse:collapse;text-align:left;">
+            <thead><tr><th style="padding:8px;">#</th><th style="padding:8px;">${chess ? "Player" : "Team"}</th><th style="padding:8px;">P</th><th style="padding:8px;">W</th><th style="padding:8px;">D</th><th style="padding:8px;">L</th><th style="padding:8px;">GD</th><th style="padding:8px;">Pts</th></tr></thead><tbody>${standingsHTML}</tbody></table></div>
+        <h3 style="margin-top:26px;">Fixtures and results</h3>${roundsHTML}
+        <button class="button" type="button" data-reset-competition style="margin-top:22px;">Reset league</button></section>`;
 }
 
-// ==================================================
-// GENERATE OR RESET A COMPETITION
-// ==================================================
+// GENERATE / RESET
 
 function generateCompetition() {
     const tournament = getTournament(selectedTournamentId);
-
     if (!tournament) return;
-
     if (competitionExists(tournament)) {
         showToast("A competition schedule already exists.");
         return;
     }
-
     if (tournament.teams.length < 2) {
-        showToast("Register at least 2 teams first.");
+        showToast(`Register at least 2 ${isChess(tournament) ? "players" : "teams"} first.`);
         return;
     }
-
-    const previousTournament = JSON.stringify(tournament);
-
-    if (tournament.format === "knockout") {
-        generateKnockout(tournament);
-    } else {
-        generateLeague(tournament);
-    }
-
+    const previous = JSON.stringify(tournament);
+    if (tournament.format === "knockout") generateKnockout(tournament);
+    else generateLeague(tournament);
     tournament.status = "active";
-
     if (!saveTournaments()) {
-        Object.assign(tournament, JSON.parse(previousTournament));
+        Object.assign(tournament, JSON.parse(previous));
         return;
     }
-
     renderTournamentDetails();
     renderTournaments();
-
-    showToast(
-        tournament.format === "knockout"
-            ? "Knockout bracket generated!"
-            : "League fixtures generated!"
-    );
+    showToast(tournament.format === "knockout" ? "Knockout bracket generated!" : "League fixtures generated!");
 }
 
 function resetCompetition() {
-    const tournament = getTournament(selectedTournamentId);
-
-    if (!tournament || !competitionExists(tournament)) return;
-
-    const confirmed = window.confirm(
-        "Reset this competition? All fixtures and recorded scores will be deleted. Registered teams will be kept."
-    );
-
-    if (!confirmed) return;
-
-    const previousTournament = JSON.stringify(tournament);
-
-    delete tournament.knockout;
-    delete tournament.league;
-    tournament.status = "upcoming";
-
+    const t = getTournament(selectedTournamentId);
+    if (!t || !competitionExists(t)) return;
+    if (!window.confirm("Reset this competition? All fixtures and recorded results will be deleted. Registered players/teams will be kept.")) return;
+    const previous = JSON.stringify(t);
+    delete t.knockout; delete t.league;
+    t.status = "upcoming";
     if (!saveTournaments()) {
-        Object.assign(tournament, JSON.parse(previousTournament));
+        Object.assign(t, JSON.parse(previous));
         return;
     }
-
     renderTournamentDetails();
     renderTournaments();
-    showToast("Competition reset. You can now change the teams.");
+    showToast("Competition reset. You can now change the roster.");
 }
 
-// ==================================================
-// SAVE MATCH SCORES
-// ==================================================
+// RESULTS
 
 function saveMatchResult(event, form) {
     event.preventDefault();
-
     const tournament = getTournament(selectedTournamentId);
-
     if (!tournament) return;
-
     const engine = form.dataset.engine;
-
-    if (
-        (engine !== "knockout" && engine !== "league") ||
-        !tournament[engine]
-    ) {
+    if (!["knockout", "league"].includes(engine) || !tournament[engine]) {
         showToast("Competition not found.");
         return;
     }
-
     const matchId = form.dataset.saveMatch;
-    const matchList = engine === "knockout"
-        ? tournament.knockout.rounds.flatMap(round => round.matches)
-        : tournament.league.matches;
-
-    const match = matchList.find(item => item.id === matchId);
-
+    const list = engine === "knockout" ? tournament.knockout.rounds.flatMap(r => r.matches) : tournament.league.matches;
+    const match = list.find(m => m.id === matchId);
     if (!match) {
         showToast("Match not found.");
         return;
     }
-
     if (!match.teamAId || !match.teamBId) {
-        showToast("Both teams must be decided before entering a score.");
+        showToast("Both participants must be decided before entering a result.");
         return;
     }
-
-    const rawA = form.elements.scoreA.value.trim();
-    const rawB = form.elements.scoreB.value.trim();
-
+    const rawA = form.elements.scoreA.value.trim(), rawB = form.elements.scoreB.value.trim();
     if (rawA === "" || rawB === "") {
-        showToast("Enter both scores.");
+        showToast("Enter both results.");
+        return;
+    }
+    const a = Number(rawA), b = Number(rawB), chess = isChess(tournament);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a < 0 || b < 0 ||
+        (!chess && (!Number.isSafeInteger(a) || !Number.isSafeInteger(b))) ||
+        (chess && (!Number.isInteger(a * 2) || !Number.isInteger(b * 2) || a > 1 || b > 1))) {
+        showToast(chess ? "Chess match results must be 0, 0.5, or 1." : "Scores must be non-negative whole numbers.");
+        return;
+    }
+    if (chess && Math.abs(a + b - 1) > 0.00001) {
+        showToast("Chess results must total 1 point (1–0, 0–1, or 0.5–0.5).");
+        return;
+    }
+    if (engine === "knockout" && a === b && !chess) {
+        showToast("Knockout matches cannot end in a draw.");
         return;
     }
 
-    const scoreA = Number(rawA);
-    const scoreB = Number(rawB);
-
-    if (
-        !Number.isSafeInteger(scoreA) ||
-        !Number.isSafeInteger(scoreB) ||
-        scoreA < 0 ||
-        scoreB < 0
-    ) {
-        showToast("Scores must be non-negative whole numbers.");
-        return;
-    }
-
-    if (engine === "knockout" && scoreA === scoreB) {
-        showToast("Knockout matches cannot end in a draw. Enter the deciding score.");
-        return;
-    }
-
-    const previousEngineData = JSON.stringify(tournament[engine]);
-    const previousStatus = tournament.status;
-
-    match.scoreA = scoreA;
-    match.scoreB = scoreB;
-
+    const oldData = JSON.stringify(tournament[engine]), oldStatus = tournament.status;
+    match.scoreA = a; match.scoreB = b;
     if (engine === "knockout") {
+        match.tiebreakWinnerId = null;
         syncKnockout(tournament);
-
-        const rounds = tournament.knockout.rounds;
-        const finalMatch = rounds[rounds.length - 1].matches[0];
-
-        tournament.status =
-            finalMatch && finalMatch.winnerId
-                ? "completed"
-                : "active";
+        const final = tournament.knockout.rounds.at(-1).matches[0];
+        tournament.status = final && final.winnerId ? "completed" : "active";
     } else {
-        const allComplete = tournament.league.matches.every(item =>
-            Number.isInteger(item.scoreA) &&
-            Number.isInteger(item.scoreB)
-        );
-
-        tournament.status = allComplete ? "completed" : "active";
+        const done = tournament.league.matches.every(m => Number.isFinite(m.scoreA) && Number.isFinite(m.scoreB));
+        tournament.status = done ? "completed" : "active";
     }
-
     if (!saveTournaments()) {
-        tournament[engine] = JSON.parse(previousEngineData);
-        tournament.status = previousStatus;
+        tournament[engine] = JSON.parse(oldData);
+        tournament.status = oldStatus;
         return;
     }
-
     renderTournamentDetails();
     renderTournaments();
-
-    showToast(
-        engine === "knockout"
-            ? "Score saved and bracket updated!"
-            : "Result saved and standings updated!"
-    );
+    showToast(engine === "knockout" ? "Result saved and bracket updated!" : "Result saved and standings updated!");
 }
 
-// ==================================================
-// UPDATE TOURNAMENT STATUS
-// ==================================================
+function setKnockoutTiebreak(matchId, winnerId) {
+    const t = getTournament(selectedTournamentId);
+    if (!t || !t.knockout || !isChess(t)) return;
+    const match = t.knockout.rounds.flatMap(r => r.matches).find(m => m.id === matchId);
+    if (!match || ![match.teamAId, match.teamBId].includes(winnerId)) return;
+    const previous = JSON.stringify(t.knockout), status = t.status;
+    match.tiebreakWinnerId = winnerId;
+    syncKnockout(t);
+    const final = t.knockout.rounds.at(-1).matches[0];
+    t.status = final && final.winnerId ? "completed" : "active";
+    if (!saveTournaments()) {
+        t.knockout = JSON.parse(previous);
+        t.status = status;
+        return;
+    }
+    renderTournamentDetails();
+    renderTournaments();
+    showToast("Tiebreak winner selected and bracket updated.");
+}
+
+// STATUS / DELETE
 
 function updateTournamentStatus() {
-    const tournament = getTournament(selectedTournamentId);
-    const statusSelect = document.getElementById("detailsStatus");
-
-    if (!tournament || !statusSelect) return;
-
-    const newStatus = statusSelect.value;
-
-    if (!["upcoming", "active", "completed"].includes(newStatus)) {
+    const t = getTournament(selectedTournamentId), select = document.getElementById("detailsStatus");
+    if (!t || !select) return;
+    const next = select.value;
+    if (!["upcoming", "active", "completed"].includes(next)) {
         showToast("Please choose a valid status.");
         return;
     }
-
-    const previousStatus = tournament.status;
-    tournament.status = newStatus;
-
+    const old = t.status;
+    t.status = next;
     if (!saveTournaments()) {
-        tournament.status = previousStatus;
+        t.status = old;
         return;
     }
-
     renderTournaments();
     renderTournamentDetails();
     showToast("Tournament status updated.");
 }
 
-// ==================================================
-// DELETE TOURNAMENT
-// ==================================================
-
 function deleteSelectedTournament() {
-    const tournament = getTournament(selectedTournamentId);
-
-    if (!tournament) return;
-
-    const confirmed = window.confirm(
-        `Delete "${tournament.name}" and all its teams, fixtures, and results? This cannot be undone.`
-    );
-
-    if (!confirmed) return;
-
-    const previousTournaments = tournaments;
-
-    tournaments = tournaments.filter(
-        item => item.id !== selectedTournamentId
-    );
-
+    const t = getTournament(selectedTournamentId);
+    if (!t) return;
+    if (!window.confirm(`Delete "${t.name}" and all its roster, fixtures, and results? This cannot be undone.`)) return;
+    const old = tournaments;
+    tournaments = tournaments.filter(item => item.id !== selectedTournamentId);
     if (!saveTournaments()) {
-        tournaments = previousTournaments;
+        tournaments = old;
         return;
     }
-
     selectedTournamentId = null;
     elements.detailsDialog.close();
-
     renderTournaments();
     showToast("Tournament deleted.");
 }
 
-// ==================================================
 // EVENT LISTENERS
-// ==================================================
 
-// Open the create dialog.
-document.querySelectorAll("[data-open-create], [data-create-link]")
-    .forEach(element => {
-        element.addEventListener("click", event => {
-            event.preventDefault();
-            openCreateDialog();
-        });
+document.querySelectorAll("[data-open-create], [data-create-link]").forEach(el => {
+    el.addEventListener("click", event => {
+        event.preventDefault();
+        openCreateDialog();
     });
-
-document.getElementById("closeDialog")
-    .addEventListener("click", closeCreateDialog);
-
-document.getElementById("cancelDialog")
-    .addEventListener("click", closeCreateDialog);
-
-elements.createDialog.addEventListener("click", event => {
-    if (event.target === elements.createDialog) {
-        closeCreateDialog();
-    }
 });
-
+document.getElementById("closeDialog").addEventListener("click", closeCreateDialog);
+document.getElementById("cancelDialog").addEventListener("click", closeCreateDialog);
+elements.createDialog.addEventListener("click", e => { if (e.target === elements.createDialog) closeCreateDialog(); });
 elements.createForm.addEventListener("submit", createTournament);
-
-// Search and filters.
 elements.search.addEventListener("input", renderTournaments);
 elements.formatFilter.addEventListener("change", renderTournaments);
 elements.statusFilter.addEventListener("change", renderTournaments);
 
-// Tournament cards.
-elements.grid.addEventListener("click", event => {
-    const button = event.target.closest("[data-view], [data-open-create]");
-
+elements.grid.addEventListener("click", e => {
+    const button = e.target.closest("[data-view], [data-open-create]");
     if (!button) return;
-
-    if (button.hasAttribute("data-view")) {
-        openTournamentDetails(button.dataset.view);
-    } else {
-        openCreateDialog();
-    }
+    if (button.hasAttribute("data-view")) openTournamentDetails(button.dataset.view);
+    else openCreateDialog();
 });
 
-// Close details.
-document.getElementById("closeDetails")
-    .addEventListener("click", () => elements.detailsDialog.close());
+document.getElementById("closeDetails").addEventListener("click", () => elements.detailsDialog.close());
+document.getElementById("closeDetailsBottom").addEventListener("click", () => elements.detailsDialog.close());
+elements.detailsDialog.addEventListener("click", e => { if (e.target === elements.detailsDialog) elements.detailsDialog.close(); });
+document.getElementById("deleteTournament").addEventListener("click", deleteSelectedTournament);
 
-document.getElementById("closeDetailsBottom")
-    .addEventListener("click", () => elements.detailsDialog.close());
-
-elements.detailsDialog.addEventListener("click", event => {
-    if (event.target === elements.detailsDialog) {
-        elements.detailsDialog.close();
-    }
+elements.detailsContent.addEventListener("submit", e => {
+    if (e.target.id === "addTeamForm") addTeam(e);
+    else if (e.target.matches("form[data-save-match]")) saveMatchResult(e, e.target);
 });
 
-// Delete tournament.
-document.getElementById("deleteTournament")
-    .addEventListener("click", deleteSelectedTournament);
-
-// Dynamic forms inside the details dialog.
-elements.detailsContent.addEventListener("submit", event => {
-    if (event.target.id === "addTeamForm") {
-        addTeam(event);
-        return;
-    }
-
-    if (event.target.matches("form[data-save-match]")) {
-        saveMatchResult(event, event.target);
-    }
+elements.detailsContent.addEventListener("click", e => {
+    if (e.target.closest("#saveStatus")) return updateTournamentStatus();
+    if (e.target.closest("[data-generate-competition]")) return generateCompetition();
+    if (e.target.closest("[data-reset-competition]")) return resetCompetition();
+    const edit = e.target.closest("[data-edit-team]");
+    if (edit) return editTeam(edit.dataset.editTeam);
+    const remove = e.target.closest("[data-remove-team]");
+    if (remove) return removeTeam(remove.dataset.removeTeam);
+    const tie = e.target.closest("[data-tiebreak]");
+    if (tie) return setKnockoutTiebreak(tie.dataset.tiebreak, tie.dataset.winner);
 });
 
-// Dynamic buttons inside the details dialog.
-elements.detailsContent.addEventListener("click", event => {
-    if (event.target.closest("#saveStatus")) {
-        updateTournamentStatus();
-        return;
-    }
-
-    if (event.target.closest("[data-generate-competition]")) {
-        generateCompetition();
-        return;
-    }
-
-    if (event.target.closest("[data-reset-competition]")) {
-        resetCompetition();
-        return;
-    }
-
-    const editButton = event.target.closest("[data-edit-team]");
-
-    if (editButton) {
-        editTeam(editButton.dataset.editTeam);
-        return;
-    }
-
-    const removeButton = event.target.closest("[data-remove-team]");
-
-    if (removeButton) {
-        removeTeam(removeButton.dataset.removeTeam);
-    }
-
-    const bracketLink = event.target.closest(
-    'a[href^="bracket.html?tournament="]'
-);
-
-if (bracketLink) {
-    return; // Let the browser navigate to the bracket page.
-}
-});
-
-// Navigation active state.
 document.querySelectorAll(".navigation .nav-link").forEach(link => {
     link.addEventListener("click", () => {
         if (link.hasAttribute("data-create-link")) return;
-
-        document.querySelectorAll(".navigation .nav-link")
-            .forEach(item => item.classList.remove("active"));
-
+        document.querySelectorAll(".navigation .nav-link").forEach(item => item.classList.remove("active"));
         link.classList.add("active");
     });
 });
 
-// Footer year.
-document.getElementById("footerYear").textContent =
-    new Date().getFullYear();
-
-// Initial dashboard render.
+document.getElementById("footerYear").textContent = new Date().getFullYear();
 renderTournaments();
 
-// Reopen the tournament when returning from its competition page.
-const requestedTournamentId =
-    new URLSearchParams(window.location.search).get("tournament");
-
-if (requestedTournamentId && getTournament(requestedTournamentId)) {
-    openTournamentDetails(requestedTournamentId);
-}
+const requestedTournamentId = new URLSearchParams(window.location.search).get("tournament");
+if (requestedTournamentId && getTournament(requestedTournamentId)) openTournamentDetails(requestedTournamentId);
